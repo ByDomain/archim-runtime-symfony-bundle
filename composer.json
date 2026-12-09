@@ -1,6 +1,6 @@
 {
   "name": "archim/runtime-symfony-bundle",
-  "description": "What every ArchIM module needs in a Symfony kernel: the kernel's Ecotone, its database connection and the Distributed Bus over AMQP, the outbox, error handling, re-publication and the addresses of other modules",
+  "description": "What every ArchIM module needs in a Symfony kernel: the kernel's Ecotone, its database connection and the Distributed Bus over AMQP, the outbox, error handling, re-publication, the addresses of other modules, problem+json errors of the HTTP APIs, health and readiness",
   "type": "symfony-bundle",
   "license": "Apache-2.0",
   "homepage": "https://github.com/ByDomain/ArchIM",
@@ -13,6 +13,7 @@
     "php": "^8.5",
     "archim/common": "^0.1",
     "archim/messaging": "^0.1",
+    "doctrine/dbal": "^4.0",
     "doctrine/doctrine-bundle": "^3.1",
     "ecotone/amqp": "^1.328.3",
     "ecotone/dbal": "^1.328.3",
@@ -20,19 +21,20 @@
     "ecotone/pdo-event-sourcing": "^1.328.3",
     "ecotone/symfony-bundle": "^1.328.3",
     "enqueue/amqp-ext": "^0.10.20",
+    "psr/log": "^3.0",
     "symfony/config": "^7.4 || ^8.0",
     "symfony/console": "^7.4 || ^8.0",
     "symfony/dependency-injection": "^7.4 || ^8.0",
-    "symfony/http-kernel": "^7.4 || ^8.0"
+    "symfony/http-foundation": "^7.4 || ^8.0",
+    "symfony/http-kernel": "^7.4 || ^8.0",
+    "symfony/routing": "^7.4 || ^8.0"
   },
   "require-dev": {
     "archim/testing": "^0.1",
-    "doctrine/dbal": "^4.0",
     "enqueue/amqp-tools": "^0.10.25",
     "phpunit/phpunit": "^13.0",
     "psr/container": "^2.0",
-    "symfony/framework-bundle": "^7.4 || ^8.0",
-    "symfony/routing": "^7.4 || ^8.0"
+    "symfony/framework-bundle": "^7.4 || ^8.0"
   },
   "autoload": {
     "psr-4": {

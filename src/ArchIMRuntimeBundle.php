@@ -13,6 +13,8 @@ use ArchIM\Messaging\Reply\ReplySender;
 use ArchIM\Messaging\Republication\PublicEventRepublication;
 use ArchIM\Messaging\Republication\RepublishableHistories;
 use ArchIM\Messaging\Republication\RepublishedPublicEventReceiver;
+use ArchIM\RuntimeSymfonyBundle\Http\HealthController;
+use ArchIM\RuntimeSymfonyBundle\Http\ProblemListener;
 use ArchIM\RuntimeSymfonyBundle\Republication\KernelHistories;
 use ArchIM\RuntimeSymfonyBundle\Republication\RepublishCommand;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
@@ -32,7 +34,9 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
 /**
  * What every ArchIM module needs in a Symfony kernel, once per kernel whatever modules it runs (ADR 0024): the
  * kernel's Ecotone (its service name, the event store and the outbox on the kernel's Doctrine connection, the
- * Distributed Bus over AMQP), Messaging, the addresses of other modules and the histories its modules re-publish.
+ * Distributed Bus over AMQP), Messaging, the addresses of other modules, the histories its modules re-publish, the
+ * errors of the modules' HTTP APIs as `application/problem+json`, and the kernel's health and readiness, whose routes
+ * the application imports from `@ArchIMRuntimeBundle/config/routes.php`.
  *
  * ```yaml
  * archim_runtime:
@@ -62,6 +66,16 @@ final class ArchIMRuntimeBundle extends AbstractBundle
                     ->useAttributeAsKey('module')
                     ->scalarPrototype()->cannotBeEmpty()->end()
                 ->end()
+                ->arrayNode('api_prefixes')
+                    ->info('Path prefixes of the modules\' HTTP APIs, prepended by their bundles: errors under them are problems, also those the router raises before a route matched')
+                    ->scalarPrototype()
+                        ->cannotBeEmpty()
+                        ->validate()
+                            ->ifTrue(static fn(mixed $prefix): bool => !\is_string($prefix) || preg_match('~^/[^/]~', $prefix) !== 1)
+                            ->thenInvalid('A prefix of an API is a path below the root, such as /party/v1: %s')
+                        ->end()
+                    ->end()
+                ->end()
             ->end();
     }
 
@@ -86,7 +100,7 @@ final class ArchIMRuntimeBundle extends AbstractBundle
         $builder->prependExtensionConfig('ecotone', $ecotone);
     }
 
-    /** @param array{service_name: string, connection: string, amqp_dsn: string, module_addresses: array<string, string>} $config */
+    /** @param array{service_name: string, connection: string, amqp_dsn: string, module_addresses: array<string, string>, api_prefixes: list<string>} $config */
     public function loadExtension(array $config, ContainerConfigurator $container, ContainerBuilder $builder): void
     {
         $services = $container->services();
@@ -107,5 +121,13 @@ final class ArchIMRuntimeBundle extends AbstractBundle
             $services->set($class);
         }
         $services->set(RepublishCommand::class)->tag('console.command');
+
+        $services->set(ProblemListener::class)
+            ->args([array_values(array_unique($config['api_prefixes']))])
+            ->tag('kernel.event_listener', ['event' => 'kernel.exception', 'method' => 'clientError', 'priority' => ProblemListener::CLIENT_ERROR_PRIORITY])
+            ->tag('kernel.event_listener', ['event' => 'kernel.exception', 'method' => 'serverError', 'priority' => ProblemListener::SERVER_ERROR_PRIORITY]);
+        $services->set(HealthController::class)
+            ->args([new Reference(\sprintf('doctrine.dbal.%s_connection', $config['connection'])), new Reference(AmqpConnectionFactory::class), new Reference('logger')])
+            ->tag('controller.service_arguments');
     }
 }

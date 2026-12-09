@@ -11,6 +11,9 @@ modules it runs. A module's bundle (`archim/<module>-symfony-bundle`) requires i
 - Messaging (`archim/messaging`): the outbox of public events, error handling with a dead letter, replies across
   deployments, and re-publication of the histories of the kernel's modules (`archim:republish`).
 - `ModuleAddresses`: where the modules this kernel sends commands to are reached, by default at their own name.
+- The errors of the modules' HTTP APIs as `application/problem+json` (RFC 9457), with the problem types every module
+  shares (`ArchIM\RuntimeSymfonyBundle\Http\ProblemType`), and `JsonBody`, which reads a request's JSON.
+- `GET /health` and `GET /ready`: the kernel serves requests; its database and broker can be reached.
 
 ## Configuration
 
@@ -21,6 +24,13 @@ archim_runtime:
     amqp_dsn: '%env(AMQP_DSN)%'          # required
     module_addresses:
         party: master_data
+    api_prefixes: [/party/v1]            # prepended by the modules' bundles; errors under them are problems
+```
+
+```yaml
+# config/routes.yaml
+archim_runtime:
+    resource: '@ArchIMRuntimeBundle/config/routes.php'
 ```
 
 Requires `DoctrineBundle` and `EcotoneSymfonyBundle` in the kernel. Symfony 7.4 or 8.

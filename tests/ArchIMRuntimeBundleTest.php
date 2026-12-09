@@ -158,6 +158,24 @@ final class ArchIMRuntimeBundleTest extends TestCase
     }
 
     /** @param array<string, mixed> $input */
+    /** @return iterable<string, array{string}> */
+    public static function prefixesOfNoApi(): iterable
+    {
+        yield 'the root' => ['/'];
+        yield 'not a path' => ['party/v1'];
+        yield 'two slashes' => ['//party'];
+    }
+
+    #[Test]
+    #[DataProvider('prefixesOfNoApi')]
+    public function a_prefix_of_an_api_is_a_path_below_the_root(string $prefix): void
+    {
+        $this->expectException(InvalidConfigurationException::class);
+        $this->expectExceptionMessage('A prefix of an API is a path below the root, such as /party/v1');
+
+        new RuntimeKernel(['archim_runtime' => ['api_prefixes' => [$prefix]]])->boot();
+    }
+
     private static function console(RuntimeKernel $kernel, array $input): string
     {
         $application = new Application($kernel);
