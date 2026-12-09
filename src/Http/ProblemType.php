@@ -16,6 +16,9 @@ final class ProblemType
     /** The resource named by the path does not exist. `404`. */
     public const string NOT_FOUND = 'https://archim.bydomain/problem/not-found';
 
+    /** The request is at odds with what the module already holds; nothing was changed. `409`. */
+    public const string CONFLICT = 'https://archim.bydomain/problem/conflict';
+
     /** A value the module does not accept, for example an empty name. `422`. */
     public const string INVALID_VALUE = 'https://archim.bydomain/problem/invalid-value';
 

@@ -34,6 +34,7 @@ final class HttpApiTest extends TestCase
     {
         yield 'malformed request' => ['malformed', 400, ProblemType::MALFORMED_REQUEST, 'Malformed request', 'name is required'];
         yield 'not found' => ['not-found', 404, ProblemType::NOT_FOUND, 'Not found', 'Party 3f8b1c9e-2a47-4d1e-9c0b-6a5f3e2d1c4b is not registered'];
+        yield 'conflict' => ['conflict', 409, ProblemType::CONFLICT, 'Conflict', 'Party 3f8b1c9e-2a47-4d1e-9c0b-6a5f3e2d1c4b is already registered with other data'];
         yield 'another HTTP error' => ['http', 405, 'about:blank', 'Method Not Allowed', null];
         yield 'invalid value' => ['invalid', 422, ProblemType::INVALID_VALUE, 'Invalid value', 'Unknown role name: owner'];
         yield 'refused' => ['refused', 422, ProblemType::REFUSED, 'Refused', 'Registered Identifier PESEL is not allowed.'];

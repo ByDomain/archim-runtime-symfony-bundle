@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace ArchIM\RuntimeSymfonyBundle\App;
 
+use ArchIM\RuntimeSymfonyBundle\Http\Conflict;
 use ArchIM\RuntimeSymfonyBundle\Http\MalformedRequest;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
@@ -18,6 +19,7 @@ final class FailingController
         throw match ($failure) {
             'malformed' => new MalformedRequest('name is required'),
             'not-found' => new NotFoundHttpException('Party 3f8b1c9e-2a47-4d1e-9c0b-6a5f3e2d1c4b is not registered'),
+            'conflict' => new Conflict('Party 3f8b1c9e-2a47-4d1e-9c0b-6a5f3e2d1c4b is already registered with other data'),
             'http' => new MethodNotAllowedHttpException(['GET'], 'not this way'),
             'invalid' => new \InvalidArgumentException('Unknown role name: owner'),
             'refused' => new \DomainException('Registered Identifier PESEL is not allowed.'),

@@ -36,6 +36,7 @@ final readonly class Problem
         return match (true) {
             $error instanceof MalformedRequest => new self(Response::HTTP_BAD_REQUEST, ProblemType::MALFORMED_REQUEST, 'Malformed request', $error->getMessage()),
             $error instanceof NotFoundHttpException => new self(Response::HTTP_NOT_FOUND, ProblemType::NOT_FOUND, 'Not found', $error->getMessage()),
+            $error instanceof Conflict => new self(Response::HTTP_CONFLICT, ProblemType::CONFLICT, 'Conflict', $error->getMessage()),
             $error instanceof HttpExceptionInterface => new self($error->getStatusCode(), 'about:blank', self::title($error->getStatusCode()), headers: $error->getHeaders()),
             $error instanceof \InvalidArgumentException => new self(Response::HTTP_UNPROCESSABLE_ENTITY, ProblemType::INVALID_VALUE, 'Invalid value', $error->getMessage()),
             $error instanceof \DomainException => new self(Response::HTTP_UNPROCESSABLE_ENTITY, ProblemType::REFUSED, 'Refused', $error->getMessage()),
