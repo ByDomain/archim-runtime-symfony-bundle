@@ -67,6 +67,29 @@ final readonly class JsonBody
         }, $list = $this->list($key), array_keys($list));
     }
 
+    /** A required whole number; a number with a fraction, or one written as a string, cannot be read. */
+    public function int(string $key): int
+    {
+        $value = $this->fields[$key] ?? throw new MalformedRequest(\sprintf('%s is required', $this->name($key)));
+        if (!\is_int($value)) {
+            throw new MalformedRequest(\sprintf('%s must be a whole number', $this->name($key)));
+        }
+
+        return $value;
+    }
+
+    /** @return list<int> an empty list when the field is missing */
+    public function ints(string $key): array
+    {
+        return array_map(function (mixed $value, int $index) use ($key): int {
+            if (!\is_int($value)) {
+                throw new MalformedRequest(\sprintf('%s[%d] must be a whole number', $this->name($key), $index));
+            }
+
+            return $value;
+        }, $list = $this->list($key), array_keys($list));
+    }
+
     /**
      * A required object, read with its place in the body. An empty JSON array reads as an empty object: a body decoded
      * into PHP arrays cannot tell `[]` from `{}`.

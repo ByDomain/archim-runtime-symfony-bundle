@@ -87,6 +87,50 @@ final class JsonBodyTest extends TestCase
     }
 
     #[Test]
+    public function a_whole_number_is_read_with_its_place_in_the_body(): void
+    {
+        $body = JsonBody::of(self::request('{"scope": {"rank": 3, "days": [1, 5]}}'))->object('scope');
+
+        self::assertSame(3, $body->int('rank'));
+        self::assertSame([1, 5], $body->ints('days'));
+        self::assertSame([], $body->ints('hours'));
+    }
+
+    #[Test]
+    public function a_required_whole_number_must_be_there(): void
+    {
+        $this->expectExceptionObject(new MalformedRequest('scope.rank is required'));
+
+        JsonBody::of(self::request('{"scope": {}}'))->object('scope')->int('rank');
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function notWholeNumbers(): iterable
+    {
+        yield 'a fraction' => ['2.5'];
+        yield 'a string' => ['"3"'];
+        yield 'a boolean' => ['true'];
+    }
+
+    #[Test]
+    #[DataProvider('notWholeNumbers')]
+    public function a_whole_number_must_be_a_whole_number(string $value): void
+    {
+        $this->expectExceptionObject(new MalformedRequest('rank must be a whole number'));
+
+        JsonBody::of(self::request(\sprintf('{"rank": %s}', $value)))->int('rank');
+    }
+
+    #[Test]
+    #[DataProvider('notWholeNumbers')]
+    public function each_item_of_a_list_of_whole_numbers_must_be_a_whole_number(string $value): void
+    {
+        $this->expectExceptionObject(new MalformedRequest('days[1] must be a whole number'));
+
+        JsonBody::of(self::request(\sprintf('{"days": [1, %s]}', $value)))->ints('days');
+    }
+
+    #[Test]
     public function objects_are_read_with_their_place_in_the_body(): void
     {
         $identifiers = JsonBody::of(self::request('{"registeredIdentifiers": [{"type": "PESEL", "value": "44051401359"}, {"type": "VAT"}]}'))->objects('registeredIdentifiers');

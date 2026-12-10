@@ -6,6 +6,7 @@ namespace ArchIM\RuntimeSymfonyBundle\App;
 
 use ArchIM\RuntimeSymfonyBundle\Http\Conflict;
 use ArchIM\RuntimeSymfonyBundle\Http\MalformedRequest;
+use Ecotone\Messaging\Support\ConcurrencyException;
 use Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -23,6 +24,7 @@ final class FailingController
             'http' => new MethodNotAllowedHttpException(['GET'], 'not this way'),
             'invalid' => new \InvalidArgumentException('Unknown role name: owner'),
             'refused' => new \DomainException('Registered Identifier PESEL is not allowed.'),
+            'concurrent' => new ConcurrencyException('Expected version 3, got 4'),
             default => new \RuntimeException(self::SECRET),
         };
     }

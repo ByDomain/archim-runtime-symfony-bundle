@@ -38,6 +38,7 @@ final class HttpApiTest extends TestCase
         yield 'another HTTP error' => ['http', 405, 'about:blank', 'Method Not Allowed', null];
         yield 'invalid value' => ['invalid', 422, ProblemType::INVALID_VALUE, 'Invalid value', 'Unknown role name: owner'];
         yield 'refused' => ['refused', 422, ProblemType::REFUSED, 'Refused', 'Registered Identifier PESEL is not allowed.'];
+        yield 'a change refused for a concurrent one' => ['concurrent', 409, ProblemType::CONFLICT, 'Conflict', ConcurrentChange::REPEAT];
         yield 'anything else' => ['crash', 500, 'about:blank', 'Internal Server Error', null];
     }
 
