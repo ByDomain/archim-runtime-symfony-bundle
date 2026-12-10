@@ -67,6 +67,21 @@ final readonly class JsonBody
         }, $list = $this->list($key), array_keys($list));
     }
 
+    /**
+     * A required object, read with its place in the body. An empty JSON array reads as an empty object: a body decoded
+     * into PHP arrays cannot tell `[]` from `{}`.
+     */
+    public function object(string $key): self
+    {
+        $value = $this->fields[$key] ?? throw new MalformedRequest(\sprintf('%s is required', $this->name($key)));
+        if (!\is_array($value) || ($value !== [] && array_is_list($value))) {
+            throw new MalformedRequest(\sprintf('%s must be an object', $this->name($key)));
+        }
+
+        /** @var array<string, mixed> $value */
+        return new self($value, $this->name($key));
+    }
+
     /** @return list<self> an empty list when the field is missing */
     public function objects(string $key): array
     {

@@ -115,6 +115,33 @@ final class JsonBodyTest extends TestCase
     }
 
     #[Test]
+    public function an_object_is_read_with_its_place_in_the_body(): void
+    {
+        $details = JsonBody::of(self::request('{"details": {"email": "jan@example.com"}}'))->object('details');
+
+        self::assertSame('jan@example.com', $details->string('email'));
+        $this->expectExceptionObject(new MalformedRequest('details.street is required'));
+        $details->string('street');
+    }
+
+    #[Test]
+    public function a_required_object_must_be_there(): void
+    {
+        $this->expectExceptionObject(new MalformedRequest('details is required'));
+
+        JsonBody::of(self::request('{}'))->object('details');
+    }
+
+    #[Test]
+    #[DataProvider('itemsThatAreNotObjects')]
+    public function an_object_must_be_an_object(string $value): void
+    {
+        $this->expectExceptionObject(new MalformedRequest('details must be an object'));
+
+        JsonBody::of(self::request(\sprintf('{"details": %s}', $value)))->object('details');
+    }
+
+    #[Test]
     public function an_empty_object_is_an_object(): void
     {
         $identifiers = JsonBody::of(self::request('{"registeredIdentifiers": [{}]}'))->objects('registeredIdentifiers');
