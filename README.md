@@ -14,6 +14,9 @@ modules it runs. A module's bundle (`archim/<module>-symfony-bundle`) requires i
 - The errors of the modules' HTTP APIs as `application/problem+json` (RFC 9457), with the problem types every module
   shares (`ArchIM\RuntimeSymfonyBundle\Http\ProblemType`), and `JsonBody`, which reads a request's JSON.
 - `GET /health` and `GET /ready`: the kernel serves requests; its database and broker can be reached.
+- `Installations`: when each module of the kernel was installed, so that the configuration meant for a module's
+  installation is applied until then and never again (ADR 0026), in `archim_installations`, created by the runtime's
+  own Doctrine migration, run with the modules' migrations when the kernel enables DoctrineMigrationsBundle.
 
 ## Configuration
 

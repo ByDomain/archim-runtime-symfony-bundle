@@ -15,6 +15,7 @@ use ArchIM\Messaging\Republication\RepublishableHistories;
 use ArchIM\Messaging\Republication\RepublishedPublicEventReceiver;
 use ArchIM\RuntimeSymfonyBundle\Http\HealthController;
 use ArchIM\RuntimeSymfonyBundle\Http\ProblemListener;
+use ArchIM\RuntimeSymfonyBundle\Installation\Installations;
 use ArchIM\RuntimeSymfonyBundle\Republication\KernelHistories;
 use ArchIM\RuntimeSymfonyBundle\Republication\RepublishCommand;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
@@ -35,8 +36,9 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
  * What every ArchIM module needs in a Symfony kernel, once per kernel whatever modules it runs (ADR 0024): the
  * kernel's Ecotone (its service name, the event store and the outbox on the kernel's Doctrine connection, the
  * Distributed Bus over AMQP), Messaging, the addresses of other modules, the histories its modules re-publish, the
- * errors of the modules' HTTP APIs as `application/problem+json`, and the kernel's health and readiness, whose routes
- * the application imports from `@ArchIMRuntimeBundle/config/routes.php`.
+ * errors of the modules' HTTP APIs as `application/problem+json`, the kernel's health and readiness, whose routes
+ * the application imports from `@ArchIMRuntimeBundle/config/routes.php`, and when each of its modules was installed
+ * (`Installations`, ADR 0026), with its migration.
  *
  * ```yaml
  * archim_runtime:
@@ -98,6 +100,9 @@ final class ArchIMRuntimeBundle extends AbstractBundle
             throw new InvalidConfigurationException('archim_runtime.service_name: the kernel\'s address on the Distributed Bus, for example the name of the module it runs, is required');
         }
         $builder->prependExtensionConfig('ecotone', $ecotone);
+        if ($builder->hasExtension('doctrine_migrations')) {
+            $builder->prependExtensionConfig('doctrine_migrations', ['migrations_paths' => ['ArchIM\RuntimeSymfonyBundle\Migrations' => __DIR__ . '/Migrations']]);
+        }
     }
 
     /** @param array{service_name: string, connection: string, amqp_dsn: string, module_addresses: array<string, string>, api_prefixes: list<string>} $config */
@@ -121,6 +126,7 @@ final class ArchIMRuntimeBundle extends AbstractBundle
             $services->set($class);
         }
         $services->set(RepublishCommand::class)->tag('console.command');
+        $services->set(Installations::class)->args([new Reference(\sprintf('doctrine.dbal.%s_connection', $config['connection']))]);
 
         $services->set(ProblemListener::class)
             ->args([array_values(array_unique($config['api_prefixes']))])
