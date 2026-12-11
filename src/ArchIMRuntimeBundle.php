@@ -51,6 +51,9 @@ use Symfony\Component\HttpKernel\Bundle\AbstractBundle;
  */
 final class ArchIMRuntimeBundle extends AbstractBundle
 {
+    /** The kernel's Doctrine connection (`archim_runtime.connection`), for the shared bundles' own tables. */
+    public const string CONNECTION = 'archim_runtime.connection';
+
     /** Tag of a module's `RepublishableHistory` service; the kernel re-publishes every tagged history. */
     public const string HISTORY_TAG = 'archim.republishable_history';
 
@@ -126,7 +129,8 @@ final class ArchIMRuntimeBundle extends AbstractBundle
             $services->set($class);
         }
         $services->set(RepublishCommand::class)->tag('console.command');
-        $services->set(Installations::class)->args([new Reference(\sprintf('doctrine.dbal.%s_connection', $config['connection']))]);
+        $services->alias(self::CONNECTION, \sprintf('doctrine.dbal.%s_connection', $config['connection']));
+        $services->set(Installations::class)->args([new Reference(self::CONNECTION)]);
 
         $services->set(ProblemListener::class)
             ->args([array_values(array_unique($config['api_prefixes']))])
