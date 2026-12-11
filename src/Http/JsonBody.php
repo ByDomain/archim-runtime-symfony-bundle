@@ -55,6 +55,20 @@ final readonly class JsonBody
         return $value;
     }
 
+    /**
+     * A required list of strings: an empty list is one, a missing field is not.
+     *
+     * @return list<string>
+     */
+    public function requiredStrings(string $key): array
+    {
+        if (!\array_key_exists($key, $this->fields)) {
+            throw new MalformedRequest(\sprintf('%s is required', $this->name($key)));
+        }
+
+        return $this->strings($key);
+    }
+
     /** @return list<string> an empty list when the field is missing */
     public function strings(string $key): array
     {

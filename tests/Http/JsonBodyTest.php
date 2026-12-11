@@ -62,6 +62,17 @@ final class JsonBodyTest extends TestCase
     }
 
     #[Test]
+    public function a_required_list_of_strings_may_be_empty_and_must_be_there(): void
+    {
+        self::assertSame([], JsonBody::of(self::request('{"permissions": []}'))->requiredStrings('permissions'));
+        self::assertSame(['party.view'], JsonBody::of(self::request('{"permissions": ["party.view"]}'))->requiredStrings('permissions'));
+
+        $this->expectException(MalformedRequest::class);
+        $this->expectExceptionMessage('permissions is required');
+        JsonBody::of(self::request('{}'))->requiredStrings('permissions');
+    }
+
+    #[Test]
     public function a_list_of_strings_is_read_and_empty_when_missing(): void
     {
         $body = JsonBody::of(self::request('{"roles": ["client", "active"]}'));
