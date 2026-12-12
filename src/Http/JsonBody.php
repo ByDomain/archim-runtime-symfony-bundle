@@ -56,13 +56,13 @@ final readonly class JsonBody
     }
 
     /**
-     * A required list of strings: an empty list is one, a missing field is not.
+     * A required list of strings: an empty list is one, a missing field or null is not.
      *
      * @return list<string>
      */
     public function requiredStrings(string $key): array
     {
-        if (!\array_key_exists($key, $this->fields)) {
+        if (($this->fields[$key] ?? null) === null) {
             throw new MalformedRequest(\sprintf('%s is required', $this->name($key)));
         }
 
@@ -87,6 +87,31 @@ final readonly class JsonBody
         $value = $this->fields[$key] ?? throw new MalformedRequest(\sprintf('%s is required', $this->name($key)));
         if (!\is_int($value)) {
             throw new MalformedRequest(\sprintf('%s must be a whole number', $this->name($key)));
+        }
+
+        return $value;
+    }
+
+    /** A whole number, or null; the field is required either way, so that a client says which it means. */
+    public function intOrNull(string $key): ?int
+    {
+        if (!\array_key_exists($key, $this->fields)) {
+            throw new MalformedRequest(\sprintf('%s is required', $this->name($key)));
+        }
+        $value = $this->fields[$key];
+        if ($value !== null && !\is_int($value)) {
+            throw new MalformedRequest(\sprintf('%s must be a whole number or null', $this->name($key)));
+        }
+
+        return $value;
+    }
+
+    /** A required true or false. */
+    public function bool(string $key): bool
+    {
+        $value = $this->fields[$key] ?? throw new MalformedRequest(\sprintf('%s is required', $this->name($key)));
+        if (!\is_bool($value)) {
+            throw new MalformedRequest(\sprintf('%s must be true or false', $this->name($key)));
         }
 
         return $value;
@@ -119,6 +144,20 @@ final readonly class JsonBody
         return new self($value, $this->name($key));
     }
 
+    /**
+     * A required list of objects: an empty list is one, a missing field or null is not.
+     *
+     * @return list<self>
+     */
+    public function requiredObjects(string $key): array
+    {
+        if (($this->fields[$key] ?? null) === null) {
+            throw new MalformedRequest(\sprintf('%s is required', $this->name($key)));
+        }
+
+        return $this->objects($key);
+    }
+
     /** @return list<self> an empty list when the field is missing */
     public function objects(string $key): array
     {
@@ -133,6 +172,12 @@ final readonly class JsonBody
         }, $list = $this->list($key), array_keys($list));
     }
 
+    /** A required moment with its offset, converted to UTC where it enters the module. */
+    public function moment(string $key): \DateTimeImmutable
+    {
+        return $this->optionalMoment($key) ?? throw new MalformedRequest(\sprintf('%s is required', $this->name($key)));
+    }
+
     /** A moment with its offset, converted to UTC where it enters the module; `null` when the field is missing. */
     public function optionalMoment(string $key): ?\DateTimeImmutable
     {
@@ -140,7 +185,7 @@ final readonly class JsonBody
         if ($value === null) {
             return null;
         }
-        $moment = self::moment(HttpApi::MOMENT_FORMAT, $value) ?? self::moment(\DATE_ATOM, $value);
+        $moment = self::parsed(HttpApi::MOMENT_FORMAT, $value) ?? self::parsed(\DATE_ATOM, $value);
         if ($moment === null) {
             throw new MalformedRequest(\sprintf('%s must be a moment with its offset, for example 2026-12-01T10:00:00+00:00', $this->name($key)));
         }
@@ -149,7 +194,7 @@ final readonly class JsonBody
     }
 
     /** A moment that exists: PHP rolls a day or an hour out of range over, and reports it only as a warning. */
-    private static function moment(string $format, string $value): ?\DateTimeImmutable
+    private static function parsed(string $format, string $value): ?\DateTimeImmutable
     {
         $moment = \DateTimeImmutable::createFromFormat($format, $value);
         $problems = \DateTimeImmutable::getLastErrors();

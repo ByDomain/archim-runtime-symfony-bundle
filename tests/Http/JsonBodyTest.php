@@ -72,6 +72,15 @@ final class JsonBodyTest extends TestCase
         JsonBody::of(self::request('{}'))->requiredStrings('permissions');
     }
 
+    /** Null is no list: a role sent `{"permissions": null}` keeps its permissions rather than losing them all. */
+    #[Test]
+    public function a_required_list_of_strings_is_not_null(): void
+    {
+        $this->expectExceptionObject(new MalformedRequest('permissions is required'));
+
+        JsonBody::of(self::request('{"permissions": null}'))->requiredStrings('permissions');
+    }
+
     #[Test]
     public function a_list_of_strings_is_read_and_empty_when_missing(): void
     {
@@ -253,6 +262,88 @@ final class JsonBodyTest extends TestCase
         $this->expectExceptionObject(new MalformedRequest('validFrom must be a moment with its offset, for example 2026-12-01T10:00:00+00:00'));
 
         JsonBody::of(self::request('{"validFrom": "2026-12-01T10:00:00"}'))->optionalMoment('validFrom');
+    }
+
+    #[Test]
+    public function a_required_moment_is_read_in_utc_and_must_be_there(): void
+    {
+        self::assertEquals(new \DateTimeImmutable('2026-12-01T09:00:00+00:00'), JsonBody::of(self::request('{"validFrom": "2026-12-01T10:00:00+01:00"}'))->moment('validFrom'));
+        $this->expectExceptionObject(new MalformedRequest('validFrom is required'));
+
+        JsonBody::of(self::request('{}'))->moment('validFrom');
+    }
+
+    #[Test]
+    public function a_whole_number_or_null_is_read_and_must_be_there(): void
+    {
+        $body = JsonBody::of(self::request('{"min": 1, "max": null}'));
+
+        self::assertSame(1, $body->intOrNull('min'));
+        self::assertNull($body->intOrNull('max'));
+        $this->expectExceptionObject(new MalformedRequest('limit is required'));
+        $body->intOrNull('limit');
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function notWholeNumbersOrNull(): iterable
+    {
+        yield 'a string' => ['"1"'];
+        yield 'a fraction' => ['1.5'];
+        yield 'false' => ['false'];
+    }
+
+    #[Test]
+    #[DataProvider('notWholeNumbersOrNull')]
+    public function a_whole_number_or_null_must_be_one_of_them(string $value): void
+    {
+        $this->expectExceptionObject(new MalformedRequest('max must be a whole number or null'));
+
+        JsonBody::of(self::request(\sprintf('{"max": %s}', $value)))->intOrNull('max');
+    }
+
+    #[Test]
+    public function true_and_false_are_read_and_must_be_there(): void
+    {
+        $body = JsonBody::of(self::request('{"mandatory": true, "optional": false}'));
+
+        self::assertTrue($body->bool('mandatory'));
+        self::assertFalse($body->bool('optional'));
+        $this->expectExceptionObject(new MalformedRequest('other is required'));
+        $body->bool('other');
+    }
+
+    /** @return iterable<string, array{string}> */
+    public static function notBooleans(): iterable
+    {
+        yield 'a string' => ['"true"'];
+        yield 'a number' => ['1'];
+    }
+
+    #[Test]
+    #[DataProvider('notBooleans')]
+    public function true_or_false_must_be_one_of_them(string $value): void
+    {
+        $this->expectExceptionObject(new MalformedRequest('mandatory must be true or false'));
+
+        JsonBody::of(self::request(\sprintf('{"mandatory": %s}', $value)))->bool('mandatory');
+    }
+
+    #[Test]
+    public function a_required_list_of_objects_may_be_empty_and_must_be_there(): void
+    {
+        self::assertSame([], JsonBody::of(self::request('{"features": []}'))->requiredObjects('features'));
+        self::assertCount(1, JsonBody::of(self::request('{"features": [{"name": "colour"}]}'))->requiredObjects('features'));
+        $this->expectExceptionObject(new MalformedRequest('features is required'));
+
+        JsonBody::of(self::request('{}'))->requiredObjects('features');
+    }
+
+    #[Test]
+    public function a_required_list_of_objects_is_not_null(): void
+    {
+        $this->expectExceptionObject(new MalformedRequest('features is required'));
+
+        JsonBody::of(self::request('{"features": null}'))->requiredObjects('features');
     }
 
     private static function request(string $content): Request
