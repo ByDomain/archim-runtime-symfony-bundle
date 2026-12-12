@@ -346,6 +346,12 @@ final class JsonBodyTest extends TestCase
         JsonBody::of(self::request('{"features": null}'))->requiredObjects('features');
     }
 
+    #[Test]
+    public function an_object_whose_keys_are_data_is_read_as_sent(): void
+    {
+        self::assertSame(['colour' => 'blue', 'sizes' => ['S', 'M']], JsonBody::of(self::request('{"values": {"colour": "blue", "sizes": ["S", "M"]}}'))->object('values')->entries());
+    }
+
     private static function request(string $content): Request
     {
         return Request::create('/', 'POST', content: $content);

@@ -130,6 +130,17 @@ final readonly class JsonBody
     }
 
     /**
+     * The fields as they were sent, for an object whose keys are data rather than names the API defines (the values
+     * of features by their names, for example).
+     *
+     * @return array<string, mixed>
+     */
+    public function entries(): array
+    {
+        return $this->fields;
+    }
+
+    /**
      * A required object, read with its place in the body. An empty JSON array reads as an empty object: a body decoded
      * into PHP arrays cannot tell `[]` from `{}`.
      */
